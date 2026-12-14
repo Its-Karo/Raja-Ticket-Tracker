@@ -1,0 +1,100 @@
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* 1. Primitive Palette */
+  --p-cobalt-600: #1d4ed8;
+  --p-cobalt-500: #2563eb;
+  --p-cobalt-400: #60a5fa;
+  --p-cyan-600: #0891b2;
+  --p-cyan-400: #38bdf8;
+  --p-emerald-600: #059669;
+  --p-emerald-500: #10b981;
+  --p-amber-600: #d97706;
+  --p-amber-400: #f59e0b;
+  --p-red-600: #dc2626;
+  --p-red-500: #ef4444;
+
+  /* 2. Semantic Surfaces & Text */
+  --bg-canvas: light-dark(#f8fafc, #09090b);
+  --bg-surface: light-dark(#ffffff, #121215);
+  --bg-surface-elevated: light-dark(#f1f5f9, #18181c);
+  --bg-surface-hover: light-dark(#e9eff6, #202026);
+
+  --text-primary: light-dark(#0f172a, #f4f4f5);
+  --text-secondary: light-dark(#475569, #a1a1aa);
+  --text-muted: light-dark(#64748b, #71717a);
+
+  --border-subtle: light-dark(#e2e8f0, rgba(255, 255, 255, 0.08));
+  --border-strong: light-dark(#cbd5e1, rgba(255, 255, 255, 0.16));
+
+  --accent-primary: light-dark(var(--p-cobalt-500), var(--p-cobalt-400));
+  --accent-primary-hover: light-dark(var(--p-cobalt-600), #3b82f6);
+  --accent-primary-soft: light-dark(rgba(37, 99, 235, 0.10), rgba(96, 165, 250, 0.15));
+  --accent-secondary: light-dark(var(--p-cyan-600), var(--p-cyan-400));
+  --accent-foreground: light-dark(#ffffff, #09090b);
+
+  --status-success: light-dark(var(--p-emerald-600), var(--p-emerald-500));
+  --status-success-soft: light-dark(rgba(5, 150, 105, 0.10), rgba(16, 185, 129, 0.15));
+  --status-warning: light-dark(var(--p-amber-600), var(--p-amber-400));
+  --status-warning-soft: light-dark(rgba(217, 119, 6, 0.11), rgba(245, 158, 11, 0.15));
+  --status-danger: light-dark(var(--p-red-600), var(--p-red-500));
+  --status-danger-hover: light-dark(#b91c1c, #dc2626);
+  --status-danger-soft: light-dark(rgba(220, 38, 38, 0.10), rgba(239, 68, 68, 0.16));
+
+  /* 3. Spacing, Type & Nested Radius Math (R_inner = R_outer - P) */
+  --font-sans: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'Cascadia Mono', 'JetBrains Mono', 'Consolas', monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+
+  --header-height: 60px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-out);
+  --transition-med: 260ms var(--ease-out);
+}

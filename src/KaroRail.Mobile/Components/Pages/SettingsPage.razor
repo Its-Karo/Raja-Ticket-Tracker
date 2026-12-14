@@ -1,0 +1,301 @@
+@page "/settings"
+@implements IDisposable
+@using Android.Content
+@using Android.OS
+@using AndroidX.Core.Content
+@inject WatcherEngine Engine
+@inject ITelegramNotifier Telegram
+@inject IAppStorage Storage
+@inject MobilePreferences Prefs
+@inject AndroidAlertDispatcher Alerts
+@inject AppThemeService ThemeService
+@inject IJSRuntime JS
+
+<div class="page-body">
+    <section class="card">
+        <h2 class="section-title">تنظیمات پایش و هشدار</h2>
+
+        <div class="controls-grid" style="margin-top:0">
+            <div class="field">
+                <label>فاصله چک (ثانیه ≥ ۵)</label>
+                <input class="input tabular" type="number" min="5" max="3600" @bind="_settings.PollSeconds" />
+            </div>
+            <div class="field">
+                <label>تکرار هشدار (دقیقه)</label>
+                <input class="input tabular" type="number" min="1" max="1440" @bind="_settings.AlertRepeatMinutes" />
+            </div>
+        </div>
+
+        <div class="check-row" style="margin-top:8px">
+            <label for="m-confirm">تایید دو مرحله‌ای (حذف هشدار کاذب)</label>
+            <input id="m-confirm" type="checkbox" @bind="_settings.ConfirmBeforeAlert" />
+        </div>
+
+        <div class="check-row">
+            <label for="m-sound">پخش زنگ آژیر صوتی</label>
+            <div style="display:flex; align-items:center; gap:8px">
+                <button type="button" class="btn btn-sm" @onclick="TestSoundAsync">تست صدا</button>
+                <input id="m-sound" type="checkbox" @bind="_settings.SoundAlertEnabled" />
+            </div>
+        </div>
+
+        <div class="check-row">
+            <label for="m-vib">لرزش (ویبره) هنگام یافتن صندلی</label>
+            <input id="m-vib" type="checkbox" @bind="_vibration" />
+        </div>
+
+        <div class="check-row">
+            <label for="m-bypass">پخش آژیر حتی در حالت سایلنت گوشی</label>
+            <input id="m-bypass" type="checkbox" @bind="_bypassSilent" />
+        </div>
+
+        <div class="check-row">
+            <label for="m-browser">باز کردن خودکار مرورگر هنگام باز بودن اپ</label>
+            <input id="m-browser" type="checkbox" @bind="_settings.OpenBrowserOnAlert" />
+        </div>
+
+        <div class="field" style="margin-top:8px">
+            <label>تم ظاهری</label>
+            <select class="input" @bind="_settings.Theme">
+                <option value="system">هماهنگ با سیستم</option>
+                <option value="light">روشن</option>
+                <option value="dark">تیره</option>
+            </select>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">تلگرام و شبکه (اختیاری)</h2>
+
+        <div class="field">
+            <label>Telegram Bot Token</label>
+            <input class="input tabular" type="password" @bind="_settings.TelegramBotToken" placeholder="123456:ABC..." />
+        </div>
+        <div class="field" style="margin-top:8px">
+            <label>Telegram Chat ID</label>
+            <input class="input tabular" type="text" @bind="_settings.TelegramChatId" placeholder="123456789" />
+        </div>
+        <div class="field" style="margin-top:8px">
+            <label>آدرس API یا گیت‌وی کلادفلر (خالی = api.telegram.org)</label>
+            <input class="input tabular" type="url" @bind="_settings.TelegramApiBaseUrl" placeholder="https://your-worker.workers.dev" />
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px; margin-top:10px">
+            <button type="button" class="btn btn-sm" @onclick="TestTelegramAsync">ارسال پیام آزمایشی</button>
+            @if (!string.IsNullOrWhiteSpace(_tgStatus))
+            {
+                <span style="font-size:12px">@_tgStatus</span>
+            }
+        </div>
+
+        <div class="controls-grid">
+            <div class="field">
+                <label>پروکسی رجا (اختیاری)</label>
+                <input class="input tabular" type="text" @bind="_settings.RajaProxyUrl" placeholder="http://..." />
+            </div>
+            <div class="field">
+                <label>پروکسی تلگرام (اختیاری)</label>
+                <input class="input tabular" type="text" @bind="_settings.TelegramProxyUrl" placeholder="http://..." />
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" style="margin-top:12px" @onclick="SaveAsync">
+            ذخیره تنظیمات
+        </button>
+        @if (!string.IsNullOrWhiteSpace(_saveMessage))
+        {
+            <div style="margin-top:6px; font-size:12.5px; color:var(--status-success)">@_saveMessage</div>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">مجوزهای اندروید و انتقال تنظیمات</h2>
+
+        <div class="check-row">
+            <span>مجوز نمایش نوتیفیکیشن</span>
+            <button type="button" class="btn btn-sm" @onclick="RequestNotifications">
+                @(HasNotificationPermission() ? "فعال است" : "درخواست مجوز")
+            </button>
+        </div>
+
+        <div class="check-row">
+            <span>معافیت باتری برای پایش ۲۴ ساعته</span>
+            <button type="button" class="btn btn-sm" @onclick="OpenBatteryExemption">
+                @(IsIgnoringBatteryOptimizations() ? "معاف است" : "تنظیم معافیت")
+            </button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:10px">
+            <button type="button" class="btn btn-sm" style="flex:1" @onclick="ExportSettingsAsync">خروجی settings.json</button>
+            <button type="button" class="btn btn-sm" style="flex:1" @onclick="ImportSettingsAsync">ورود settings.json</button>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_portabilityMsg))
+        {
+            <div style="margin-top:6px; font-size:12px; color:var(--text-secondary)">@_portabilityMsg</div>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">گزارش رویدادهای اخیر (@_logs.Count)</h2>
+        @if (_logs.Count == 0)
+        {
+            <div style="font-size:12px; color:var(--text-muted)">هنوز رویدادی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; font-size:12px">
+                @foreach (var entry in _logs.Take(40))
+                {
+                    <div style="border-bottom:1px solid var(--border-subtle); padding-bottom:4px">
+                        <span class="tabular" style="color:var(--text-muted)">@entry.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
+                        <strong style="margin-inline:4px">[@entry.Level]</strong>
+                        <span>@entry.Message</span>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private AppSettings _settings = new();
+    private bool _vibration;
+    private bool _bypassSilent;
+    private IReadOnlyList<LogEntry> _logs = [];
+    private string? _tgStatus;
+    private string? _saveMessage;
+    private string? _portabilityMsg;
+
+    protected override void OnInitialized()
+    {
+        _settings = Engine.GetSettingsSnapshot();
+        _vibration = Prefs.VibrationEnabled;
+        _bypassSilent = Prefs.BypassSilentMode;
+        _logs = Storage.GetRecentLogs(50);
+        Storage.LogAdded += OnLogAdded;
+    }
+
+    private void OnLogAdded(LogEntry entry)
+    {
+        _logs = Storage.GetRecentLogs(50);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SaveAsync()
+    {
+        _settings.PollSeconds = Math.Max(5, _settings.PollSeconds);
+        _settings.AlertRepeatMinutes = Math.Max(1, _settings.AlertRepeatMinutes);
+        Prefs.VibrationEnabled = _vibration;
+        Prefs.BypassSilentMode = _bypassSilent;
+
+        await Engine.UpdateSettingsAsync(_settings);
+        await ThemeService.ApplyAsync(JS, _settings.Theme);
+        _saveMessage = "تنظیمات با موفقیت ذخیره شد.";
+    }
+
+    private Task TestSoundAsync()
+    {
+        Prefs.VibrationEnabled = _vibration;
+        Prefs.BypassSilentMode = _bypassSilent;
+        return Alerts.PlayTestSoundAsync();
+    }
+
+    private async Task TestTelegramAsync()
+    {
+        _tgStatus = "در حال ارسال...";
+        var (ok, err) = await Telegram.SendTestMessageAsync(_settings);
+        _tgStatus = ok ? "پیام آزمایشی ارسال شد." : $"ناموفق: {err}";
+    }
+
+    private static bool HasNotificationPermission()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+            return true;
+        return ContextCompat.CheckSelfPermission(
+            global::Android.App.Application.Context,
+            global::Android.Manifest.Permission.PostNotifications) == global::Android.Content.PM.Permission.Granted;
+    }
+
+    private static void RequestNotifications() => MainActivity.RequestNotificationPermissionIfNeeded();
+
+    private static bool IsIgnoringBatteryOptimizations()
+    {
+        try
+        {
+            var ctx = global::Android.App.Application.Context;
+            var pm = ctx.GetSystemService(Context.PowerService) as PowerManager;
+            return pm?.IsIgnoringBatteryOptimizations(ctx.PackageName) ?? false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void OpenBatteryExemption()
+    {
+        try
+        {
+            var activity = Platform.CurrentActivity;
+            var ctx = global::Android.App.Application.Context;
+            if (activity is null) return;
+            var intent = new Intent(global::Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations);
+            intent.SetData(global::Android.Net.Uri.Parse($"package:{ctx.PackageName}"));
+            activity.StartActivity(intent);
+        }
+        catch { }
+    }
+
+    private async Task ExportSettingsAsync()
+    {
+        try
+        {
+            var json = SettingsPortability.ExportJson(_settings);
+            var file = Path.Combine(FileSystem.CacheDirectory, "karorail-settings.json");
+            await File.WriteAllTextAsync(file, json);
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = $"خروجی تنظیمات {KaroRailInfo.Name}",
+                File = new ShareFile(file)
+            });
+            _portabilityMsg = "فایل karorail-settings.json آماده اشتراک‌گذاری شد.";
+        }
+        catch (Exception ex)
+        {
+            _portabilityMsg = $"خطا در خروجی: {ex.Message}";
+        }
+    }
+
+    private async Task ImportSettingsAsync()
+    {
+        try
+        {
+            var picked = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "انتخاب فایل تنظیمات JSON"
+            });
+            if (picked is null) return;
+
+            using var stream = await picked.OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            var json = await reader.ReadToEndAsync();
+
+            if (!SettingsPortability.TryImportJson(json, out var imported, out var err) || imported is null)
+            {
+                _portabilityMsg = err ?? "فایل معتبر نیست.";
+                return;
+            }
+
+            _settings = imported;
+            await Engine.UpdateSettingsAsync(_settings);
+            await ThemeService.ApplyAsync(JS, _settings.Theme);
+            _portabilityMsg = "تنظیمات از فایل وارد و ذخیره شد.";
+        }
+        catch (Exception ex)
+        {
+            _portabilityMsg = $"خطا در ورود فایل: {ex.Message}";
+        }
+    }
+
+    public void Dispose() => Storage.LogAdded -= OnLogAdded;
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+        try {
+            const saved = localStorage.getItem('karorail-theme');
+            if (saved === 'light' || saved === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = saved;
+            }
+        } catch {}
+        window.karoMobileSetTheme = function (theme) {
+            const meta = document.querySelector('meta[name="color-scheme"]');
+            if (theme === 'light' || theme === 'dark') {
+                meta.content = theme;
+                try { localStorage.setItem('karorail-theme', theme); } catch {}
+            } else {
+                meta.content = 'light dark';
+                try { localStorage.removeItem('karorail-theme'); } catch {}
+            }
+        };
+    </script>
+    <title>KaroRail — Raja Ticket Tracker</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/mobile.css" />
+    <link rel="icon" href="data:," />
+</head>
+<body>
+    <div id="app">در حال بارگذاری...</div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        خطای غیرمنتظره رخ داد.
+        <a href="." class="reload">بارگذاری مجدد</a>
+        <span class="dismiss">✕</span>
+    </div>
+
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+</body>
+</html>

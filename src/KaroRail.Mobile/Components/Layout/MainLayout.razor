@@ -1,0 +1,131 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject WatcherEngine Engine
+@inject IAlertDispatcher Alerts
+@inject AppThemeService ThemeService
+@inject IJSRuntime JS
+
+<div class="app-shell">
+    <header class="mobile-header">
+        <div class="brand-row">
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+                    <path d="M18 14v36" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M45 15 24 32l21 17" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M13 54h38" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h1 class="brand-title">KaroRail</h1>
+                <div class="status-line">
+                    <span class="status-dot @GetDotClass()"></span>
+                    <span>@GetStatusText()</span>
+                </div>
+            </div>
+        </div>
+
+        @if (_status.IsAlarmActive)
+        {
+            <button type="button" class="btn btn-danger btn-sm" @onclick="SilenceAlarm">
+                قطع آژیر
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-sm" @onclick="ToggleGlobalPause">
+                @(_status.IsGlobalPaused ? "شروع پایش" : "مکث پایش")
+            </button>
+        }
+    </header>
+
+    <main>
+        @Body
+    </main>
+
+    <nav class="bottom-nav" aria-label="ناوبری اصلی">
+        <NavLink href="/" Match="NavLinkMatch.All" class="tab-link" ActiveClass="active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <span>جستجو</span>
+        </NavLink>
+
+        <NavLink href="/tracking" class="tab-link" ActiveClass="active">
+            @if (_status.TotalTrackedCount > 0)
+            {
+                <span class="tab-badge">@_status.TotalTrackedCount</span>
+            }
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+            <span>یادآوری</span>
+        </NavLink>
+
+        <NavLink href="/settings" class="tab-link" ActiveClass="active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>تنظیمات</span>
+        </NavLink>
+
+        <NavLink href="/about" class="tab-link" ActiveClass="active">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>درباره</span>
+        </NavLink>
+    </nav>
+</div>
+
+@code {
+    private WatcherStatusSnapshot _status = new(false, false, false, 0, 0, 0, 8, null, null);
+
+    protected override void OnInitialized()
+    {
+        _status = Engine.GetStatusSnapshot();
+        Engine.StatusChanged += OnStatusChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var settings = Engine.GetSettingsSnapshot();
+            await ThemeService.ApplyAsync(JS, settings.Theme);
+        }
+    }
+
+    private void OnStatusChanged(WatcherStatusSnapshot snap)
+    {
+        _status = snap;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private string GetDotClass()
+    {
+        if (_status.IsAlarmActive) return "alarm";
+        if (_status.IsGlobalPaused || _status.ActiveTrackedCount == 0) return "paused";
+        if (_status.IsPollingNow) return "polling";
+        if (!string.IsNullOrWhiteSpace(_status.LastError)) return "error";
+        return string.Empty;
+    }
+
+    private string GetStatusText()
+    {
+        if (_status.IsAlarmActive) return "ظرفیت آزاد شد!";
+        if (_status.IsGlobalPaused) return "پایش متوقف است";
+        if (_status.ActiveTrackedCount == 0) return "Raja Ticket Tracker";
+        if (_status.IsPollingNow) return $"در حال بررسی ({_status.ActiveTrackedCount} قطار)...";
+        return $"فعال: {_status.ActiveTrackedCount} قطار • هر {_status.EffectiveCycleSeconds}s";
+    }
+
+    private void SilenceAlarm() => Alerts.SilenceAlarm();
+    private Task ToggleGlobalPause() => Engine.SetGlobalPausedAsync(!_status.IsGlobalPaused);
+
+    public void Dispose() => Engine.StatusChanged -= OnStatusChanged;
+}

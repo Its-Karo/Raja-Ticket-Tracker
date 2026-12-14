@@ -1,0 +1,182 @@
+@page "/tracking"
+@implements IDisposable
+@inject WatcherEngine Engine
+
+<div class="page-body">
+    <div class="telemetry-strip">
+        <div class="telemetry-box">
+            <span>قطارهای فعال</span>
+            <strong class="tabular">@_status.ActiveTrackedCount</strong>
+        </div>
+        <div class="telemetry-box">
+            <span>تأخیر رجا</span>
+            <strong class="tabular">@(_status.LastLatencyMs > 0 ? $"{_status.LastLatencyMs}ms" : "—")</strong>
+        </div>
+        <div class="telemetry-box">
+            <span>کل بررسی‌ها</span>
+            <strong class="tabular">@_status.TotalChecks</strong>
+        </div>
+    </div>
+
+    <div class="section-title">
+        <span>لیست یادآوری (@_items.Count)</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap">
+            @if (_items.Any(x => !x.IsPaused && x.Status != TrackedStatus.Expired))
+            {
+                <button type="button" class="btn btn-sm" disabled="@_status.IsPollingNow" @onclick="PollNowAsync">بررسی فوری</button>
+                <button type="button" class="btn btn-sm" @onclick="() => Engine.SetAllPausedAsync(true)">مکث همه</button>
+            }
+            @if (_items.Any(x => x.IsPaused && x.Status != TrackedStatus.Expired))
+            {
+                <button type="button" class="btn btn-sm" @onclick="() => Engine.SetAllPausedAsync(false)">ادامه همه</button>
+            }
+            @if (_items.Count > 0)
+            {
+                <button type="button" class="btn btn-sm btn-danger" @onclick="() => _confirmClearOpen = true">پاک کردن</button>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_status.LastError) && !_status.IsGlobalPaused)
+    {
+        <div class="alert-banner">@_status.LastError</div>
+    }
+
+    @if (_items.Count == 0)
+    {
+        <div class="empty-box">
+            <strong>هنوز قطاری در لیست یادآوری نیست</strong>
+            <div style="font-size:12px; margin-top:4px">از تب «جستجو»، زنگوله کنار هر قطار را بزنید تا پایش خودکار در پس‌زمینه شروع شود.</div>
+        </div>
+    }
+    else
+    {
+        @foreach (var item in _items)
+        {
+            var delta = item.LastCounting - item.PreviousCounting;
+            <div class="track-card @item.Status">
+                <div class="track-head">
+                    <div>
+                        <div style="font-weight:700">قطار @item.TrainNumber — @item.FromName ← @item.ToName</div>
+                        <div style="font-size:12px; color:var(--text-secondary)">
+                            @JalaliDateService.ToDisplayDate(item.GoDate) • ساعت @item.ExitTime • @item.WagonName
+                        </div>
+                        <div class="tabular" style="font-size:11px; color:var(--text-muted); margin-top:2px">
+                            @item.CheckCount بررسی@(item.LastLatencyMs > 0 ? $" • {item.LastLatencyMs}ms" : "")
+                            @if (delta > 0 && item.CheckCount > 1)
+                            {
+                                <span style="color:var(--status-success); font-weight:700; margin-inline-start:6px">+@delta</span>
+                            }
+                        </div>
+                    </div>
+                    <span class="status-tag @item.Status">@FormatStatus(item)</span>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(item.LastError) && item.Status == TrackedStatus.Error)
+                {
+                    <div style="font-size:12px; color:var(--status-warning)">@item.LastError</div>
+                }
+
+                <div class="track-foot">
+                    <div style="display:flex; align-items:center; gap:6px; font-size:12px">
+                        <span>حداقل صندلی:</span>
+                        <div class="mini-stepper">
+                            <button type="button"
+                                    aria-label="کاهش حداقل صندلی"
+                                    @onclick="() => Engine.UpdateMinSeatsAsync(item.Id, Math.Max(1, item.MinSeats - 1))">−</button>
+                            <span>@item.MinSeats</span>
+                            <button type="button"
+                                    aria-label="افزایش حداقل صندلی"
+                                    @onclick="() => Engine.UpdateMinSeatsAsync(item.Id, Math.Min(20, item.MinSeats + 1))">+</button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:6px">
+                        @if (item.Status != TrackedStatus.Expired)
+                        {
+                            <button type="button" class="btn btn-sm"
+                                    @onclick="() => Engine.SetPausedAsync(item.Id, !item.IsPaused)">
+                                @(item.IsPaused ? "ادامه" : "مکث")
+                            </button>
+                        }
+                        <button type="button" class="btn btn-sm" @onclick="() => OpenBuyAsync(item)">خرید</button>
+                        <button type="button" class="btn btn-sm btn-danger"
+                                aria-label="حذف"
+                                @onclick="() => Engine.RemoveTrackedTrainAsync(item.Id)">حذف</button>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@if (_confirmClearOpen)
+{
+    <div class="sheet-backdrop" @onclick="() => _confirmClearOpen = false">
+        <div class="sheet-panel" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-label="تایید پاک‌سازی">
+            <strong>پاک کردن کل لیست یادآوری</strong>
+            <p style="margin:0; color:var(--text-secondary)">آیا مطمئن هستید که همه قطارهای لیست حذف شوند؟</p>
+            <div style="display:flex; gap:8px; margin-top:6px">
+                <button type="button" class="btn" style="flex:1" @onclick="() => _confirmClearOpen = false">انصراف</button>
+                <button type="button" class="btn btn-danger" style="flex:1" @onclick="ConfirmClearAll">حذف همه</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<TrackedTrainItem> _items = [];
+    private WatcherStatusSnapshot _status = new(false, false, false, 0, 0, 0, 8, null, null);
+    private bool _confirmClearOpen;
+
+    protected override void OnInitialized()
+    {
+        _items = Engine.GetTrackingSnapshot();
+        _status = Engine.GetStatusSnapshot();
+        Engine.TrackingListChanged += OnTrackingChanged;
+        Engine.StatusChanged += OnStatusChanged;
+    }
+
+    private void OnTrackingChanged(IReadOnlyList<TrackedTrainItem> list)
+    {
+        _items = list;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnStatusChanged(WatcherStatusSnapshot snap)
+    {
+        _status = snap;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string FormatStatus(TrackedTrainItem item)
+    {
+        if (item.Status == TrackedStatus.Expired) return "منقضی";
+        if (item.IsPaused) return "متوقف";
+        if (item.Status == TrackedStatus.Available) return $"آزاد شد! ({item.LastCounting})";
+        if (item.Status == TrackedStatus.Error) return "خطا";
+        if (item.LastCheckedAt is null) return "در صف...";
+        return $"صندلی: {item.LastCounting} ({item.LastCheckedAt.Value.ToLocalTime():HH:mm:ss})";
+    }
+
+    private Task PollNowAsync() => Engine.RunSingleCycleAsync();
+
+    private Task OpenBuyAsync(TrackedTrainItem item)
+    {
+        var url = RajaUrlBuilder.BuildSearchUrl(
+            item.FromCode, item.ToCode, item.GoDate, item.Passengers, item.TicketType);
+        return Launcher.Default.OpenAsync(url);
+    }
+
+    private async Task ConfirmClearAll()
+    {
+        _confirmClearOpen = false;
+        await Engine.ClearAllAsync();
+    }
+
+    public void Dispose()
+    {
+        Engine.TrackingListChanged -= OnTrackingChanged;
+        Engine.StatusChanged -= OnStatusChanged;
+    }
+}

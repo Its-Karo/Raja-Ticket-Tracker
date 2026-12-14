@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('karorail-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>KaroRail — Raja Ticket Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+          <path d="M18 14v36" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+          <path d="M45 15 24 32l21 17" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13 54h38" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1 class="brand-title">KaroRail</h1>
+        <span class="brand-subtitle">Raja Ticket Tracker</span>
+      </div>
+      <div class="header-status-pill" id="watcher-pill" aria-live="polite">
+        <span class="status-dot" id="watcher-dot"></span>
+        <span id="watcher-summary">در حال اتصال...</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" id="silence-alarm-btn" class="btn btn-danger btn-alarm-pulse" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="22" y1="9" x2="16" y2="15"/>
+          <line x1="16" y1="9" x2="22" y2="15"/>
+        </svg>
+        <span>قطع آژیر</span>
+      </button>
+
+      <button type="button" id="poll-now-btn" class="btn" title="استعلام فوری لیست یادآوری">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5"/>
+        </svg>
+        <span class="hide-sm">بررسی فوری</span>
+      </button>
+
+      <button type="button" id="global-toggle-btn" class="btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16"/>
+          <rect x="14" y="4" width="4" height="16"/>
+        </svg>
+        <span id="global-toggle-label">مکث پایش</span>
+      </button>
+
+      <button type="button" id="open-about-btn" class="btn btn-icon" aria-label="درباره KaroRail" title="درباره و مجوزها">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+      </button>
+
+      <button type="button" id="open-settings-btn" class="btn" aria-label="تنظیمات">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="hide-sm">تنظیمات</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="telemetry-bar" aria-label="آمار زنده پایش">
+    <div class="telemetry-grid">
+      <div class="metric-cell">
+        <span class="metric-label">قطارهای فعال</span>
+        <span class="metric-val tabular" id="metric-active">0</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">گروه‌های استعلام</span>
+        <span class="metric-val tabular" id="metric-groups">0</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">پاسخ سرور رجا</span>
+        <span class="metric-val tabular" id="metric-latency">—</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">بررسی بعدی</span>
+        <span class="metric-val tabular" id="metric-countdown">—</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- Start Column: Search & Results -->
+    <section class="panel" aria-labelledby="search-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="search-heading">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.3-4.3"/>
+          </svg>
+          جستجوی قطار و انتخاب زنگوله
+        </h2>
+        <div id="recent-routes" class="recent-routes" aria-label="مسیرهای اخیر"></div>
+      </div>
+
+      <form id="search-form" novalidate>
+        <div class="search-grid">
+          <div class="field">
+            <label for="origin-input">ایستگاه مبدا</label>
+            <div class="combobox-wrap">
+              <input id="origin-input" class="input" type="text" autocomplete="off"
+                     placeholder="نام شهر یا کد ایستگاه..." role="combobox"
+                     aria-autocomplete="list" aria-expanded="false" aria-controls="origin-listbox">
+              <ul id="origin-listbox" class="combobox-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+
+          <button type="button" id="swap-stations-btn" class="btn btn-icon swap-btn" aria-label="جابه‌جایی مبدا و مقصد" title="جابه‌جایی مبدا و مقصد">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m17 2 4 4-4 4"/>
+              <path d="M3 6h18"/>
+              <path d="m7 22-4-4 4-4"/>
+              <path d="M21 18H3"/>
+            </svg>
+          </button>
+
+          <div class="field">
+            <label for="dest-input">ایستگاه مقصد</label>
+            <div class="combobox-wrap">
+              <input id="dest-input" class="input" type="text" autocomplete="off"
+                     placeholder="نام شهر یا کد ایستگاه..." role="combobox"
+                     aria-autocomplete="list" aria-expanded="false" aria-controls="dest-listbox">
+              <ul id="dest-listbox" class="combobox-list" role="listbox" hidden></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-controls-row">
+          <div class="field calendar-popover">
+            <label for="date-trigger-btn">تاریخ حرکت (شمسی)</label>
+            <button type="button" id="date-trigger-btn" class="date-trigger" aria-expanded="false" aria-controls="jalali-popup">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span id="selected-date-label" class="tabular">انتخاب روز</span>
+            </button>
+            <div id="jalali-popup" class="jalali-popup" hidden>
+              <div class="cal-head">
+                <button type="button" id="cal-prev-btn" class="btn btn-icon btn-sm" aria-label="ماه قبل">‹</button>
+                <span id="cal-month-title" class="cal-title"></span>
+                <button type="button" id="cal-next-btn" class="btn btn-icon btn-sm" aria-label="ماه بعد">›</button>
+              </div>
+              <div class="cal-weekdays" aria-hidden="true">
+                <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+              </div>
+              <div id="cal-grid" class="cal-grid"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>دسترسی سریع</label>
+            <div id="quick-dates" class="quick-chips"></div>
+          </div>
+
+          <div class="field">
+            <label>مسافر</label>
+            <div class="stepper" role="group" aria-label="تعداد مسافر">
+              <button type="button" id="pax-dec" aria-label="کاهش مسافر">−</button>
+              <span id="pax-val" class="tabular">1</span>
+              <button type="button" id="pax-inc" aria-label="افزایش مسافر">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>نوع بلیط</label>
+            <div class="segmented" role="group" aria-label="نوع بلیط">
+              <button type="button" data-ticket-type="Family" aria-pressed="true">مسافری</button>
+              <button type="button" data-ticket-type="Car" aria-pressed="false">خودرو</button>
+            </div>
+          </div>
+
+          <button type="submit" id="search-btn" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <span>جستجو</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="results-section">
+        <div id="results-banner" class="alert-banner" hidden></div>
+        <div class="results-meta" id="results-meta" hidden>
+          <span class="results-summary" id="results-summary"></span>
+          <div class="results-toolbar">
+            <input id="results-filter-input" class="input input-sm" type="search" placeholder="فیلتر شماره یا واگن..." aria-label="فیلتر نتایج">
+            <button type="button" id="results-only-avail-btn" class="chip chip-sm" aria-pressed="false">فقط موجود</button>
+            <select id="results-sort-select" class="input input-sm" aria-label="مرتب‌سازی نتایج">
+              <option value="time">ساعت حرکت</option>
+              <option value="seats">بیشترین صندلی</option>
+              <option value="price">کمترین قیمت</option>
+            </select>
+            <a id="results-buy-link" class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+              <span>سایت رجا</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div id="train-results" class="train-list">
+          <div class="empty-box">
+            <strong>مبدا، مقصد و روز سفر را انتخاب کنید</strong>
+            <p>پس از انتخاب تاریخ، لیست قطارها نمایش داده می‌شود و با زدن زنگوله می‌توانید هر قطار را به صف پایش اضافه کنید.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- End Column: Tracking / Reminder List -->
+    <aside class="panel" aria-labelledby="tracking-heading">
+      <div class="panel-header">
+        <h2 class="panel-title" id="tracking-heading">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          لیست یادآوری
+          <span class="count-badge" id="tracking-count-badge">0</span>
+        </h2>
+
+        <div class="header-actions">
+          <button type="button" id="pause-all-btn" class="btn btn-sm" hidden>مکث همه</button>
+          <button type="button" id="resume-all-btn" class="btn btn-sm" hidden>ادامه همه</button>
+          <button type="button" id="clear-all-btn" class="btn btn-sm" hidden>پاک کردن</button>
+        </div>
+      </div>
+
+      <div id="global-error-banner" class="alert-banner" hidden></div>
+
+      <div id="tracking-list" class="tracking-list">
+        <div class="empty-box">
+          <strong>هنوز قطاری برای رهگیری انتخاب نشده</strong>
+          <p>از ستون جستجو، زنگوله کنار هر قطار را بزنید تا به‌صورت خودکار در پس‌زمینه پایش شود.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Collapsible Activity Log Drawer -->
+  <section class="logs-dock" aria-label="گزارش رویدادها">
+    <div class="logs-card" id="logs-card">
+      <div class="logs-head">
+        <button type="button" id="logs-toggle-btn" class="logs-toggle" aria-expanded="false" aria-controls="logs-collapse">
+          <span class="logs-toggle-preview" id="logs-latest-preview">رویدادهای سیستم: آماده به کار</span>
+          <span class="logs-toggle-action">
+            <span id="logs-toggle-hint">مشاهده گزارش</span>
+            <svg class="drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </span>
+        </button>
+      </div>
+      <div id="logs-collapse" class="logs-collapse" aria-hidden="true">
+        <div class="logs-collapse-inner">
+          <div class="logs-toolbar">
+            <span class="logs-toolbar-title">فیلتر سطح رویداد</span>
+            <div class="logs-filter-bar" id="logs-filter-bar">
+              <button type="button" class="chip chip-sm active" data-log-filter="ALL">همه</button>
+              <button type="button" class="chip chip-sm" data-log-filter="ALERT">هشدار</button>
+              <button type="button" class="chip chip-sm" data-log-filter="ERROR">خطاها</button>
+            </div>
+          </div>
+          <div id="logs-body" class="logs-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings Modal Dialog -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h1 id="settings-title">تنظیمات KaroRail</h1>
+      <button type="button" id="settings-close-x" class="btn btn-ghost btn-icon" aria-label="بستن">✕</button>
+    </div>
+
+    <form id="settings-form" method="dialog">
+      <div class="dialog-body">
+        <div class="settings-group">
+          <div class="settings-group-title">پایش و دقت</div>
+          <div class="settings-two-col">
+            <div class="field">
+              <label for="set-poll-seconds">فاصله بررسی‌ها (ثانیه، حداقل ۵)</label>
+              <input id="set-poll-seconds" class="input tabular" type="number" min="5" max="3600" required>
+            </div>
+            <div class="field">
+              <label for="set-repeat-min">تکرار هشدار صندلی باز (دقیقه)</label>
+              <input id="set-repeat-min" class="input tabular" type="number" min="1" max="1440" required>
+            </div>
+          </div>
+          <div class="check-row">
+            <label for="set-confirm-alert">تایید دو مرحله‌ای برای حذف هشدار کاذب (۲ بررسی متوالی)</label>
+            <input id="set-confirm-alert" type="checkbox">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">هشدار و ظاهر</div>
+          <div class="check-row">
+            <label for="set-sound">پخش آژیر صوتی هنگام یافتن صندلی</label>
+            <div class="header-actions">
+              <button type="button" id="test-sound-btn" class="btn btn-sm">تست صدا</button>
+              <input id="set-sound" type="checkbox">
+            </div>
+          </div>
+          <div class="check-row">
+            <label for="set-open-browser">باز کردن خودکار صفحه خرید رجا در مرورگر</label>
+            <input id="set-open-browser" type="checkbox">
+          </div>
+          <div class="check-row">
+            <label for="set-start-min">شروع مخفی در سینی سیستم (ویندوز)</label>
+            <input id="set-start-min" type="checkbox">
+          </div>
+          <div class="check-row">
+            <label for="set-autostart">اجرای خودکار همراه با روشن شدن ویندوز</label>
+            <input id="set-autostart" type="checkbox">
+          </div>
+          <div class="field">
+            <label for="set-theme">تم ظاهری</label>
+            <select id="set-theme" class="input">
+              <option value="system">هماهنگ با سیستم (پیش‌فرض)</option>
+              <option value="light">روشن (Light)</option>
+              <option value="dark">تیره (Dark)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">اطلاع‌رسانی تلگرام (اختیاری)</div>
+          <div class="settings-two-col">
+            <div class="field">
+              <label for="set-tg-token">Bot Token</label>
+              <input id="set-tg-token" class="input tabular" type="password" autocomplete="off" placeholder="123456:ABC...">
+            </div>
+            <div class="field">
+              <label for="set-tg-chat">Chat ID</label>
+              <input id="set-tg-chat" class="input tabular" type="text" placeholder="123456789">
+            </div>
+          </div>
+          <div class="field">
+            <label for="set-tg-base">آدرس API یا گیت‌وی کلادفلر (خالی = api.telegram.org)</label>
+            <input id="set-tg-base" class="input tabular" type="url" placeholder="https://your-worker.workers.dev">
+          </div>
+          <div class="header-actions">
+            <button type="button" id="test-tg-btn" class="btn btn-sm">ارسال پیام آزمایشی</button>
+            <span id="test-tg-status" class="track-sub"></span>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">پروکسی شبکه و پشتیبان‌گیری</div>
+          <div class="settings-two-col">
+            <div class="field">
+              <label for="set-raja-proxy">پروکسی اختصاصی رجا</label>
+              <input id="set-raja-proxy" class="input tabular" type="text" placeholder="http://127.0.0.1:10809">
+            </div>
+            <div class="field">
+              <label for="set-tg-proxy">پروکسی تلگرام</label>
+              <input id="set-tg-proxy" class="input tabular" type="text" placeholder="http://127.0.0.1:10809">
+            </div>
+          </div>
+          <div class="header-actions" style="margin-top:6px">
+            <button type="button" id="export-settings-btn" class="btn btn-sm">خروجی settings.json</button>
+            <button type="button" id="import-settings-btn" class="btn btn-sm">ورود settings.json</button>
+            <input id="import-settings-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-foot">
+        <button type="button" id="settings-cancel-btn" class="btn">انصراف</button>
+        <button type="submit" id="settings-save-btn" class="btn btn-primary">ذخیره تنظیمات</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- About & Licenses Dialog -->
+  <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
+    <div class="dialog-head">
+      <h1 id="about-title">درباره KaroRail</h1>
+      <button type="button" id="about-close-x" class="btn btn-ghost btn-icon" aria-label="بستن">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="about-hero">
+        <div class="about-logo" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="15" fill="#1D4ED8"/>
+            <path d="M18 16v32" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M44 17 24 32l20 15" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 52h38" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="49" cy="15" r="5" fill="#10B981" stroke="#1D4ED8" stroke-width="2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="about-name">KaroRail</div>
+          <div class="about-sub">Karo Raja Ticket Tracker • نسخه <span id="about-version" class="tabular">2.1.1</span></div>
+        </div>
+      </div>
+
+      <div class="about-meta-grid">
+        <div class="about-meta-row">
+          <span>توسعه‌دهنده</span>
+          <strong id="about-dev">Karo</strong>
+        </div>
+        <div class="about-meta-row">
+          <span>مخزن گیتهاب</span>
+          <a id="about-repo-link" href="https://github.com/Its-Karo/Raja-Ticket-Tracker" target="_blank" rel="noopener noreferrer" class="about-link tabular">
+            github.com/Its-Karo/Raja-Ticket-Tracker
+          </a>
+        </div>
+        <div class="about-meta-row">
+          <span>لایسنس پروژه</span>
+          <span class="license-pill">MIT License</span>
+        </div>
+        <div class="about-meta-row">
+          <span>پلتفرم اجرا</span>
+          <span id="about-runtime" class="tabular">.NET 10</span>
+        </div>
+      </div>
+
+      <div class="about-license-box">
+        <div class="settings-group-title">مجوز انتشار و کتابخانه‌های متن‌باز</div>
+        <p class="about-desc">
+          این پروژه تحت مجوز آزاد <strong>MIT</strong> توسط <strong>Karo</strong> منتشر شده است. استفاده، ویرایش و انتشار مجدد با حفظ نام صاحب حق‌نشر آزاد است.
+        </p>
+        <ul class="license-list">
+          <li><strong>.NET 10 &amp; ASP.NET Core SignalR</strong> — MIT License (Microsoft)</li>
+          <li><strong>Microsoft Edge WebView2</strong> — BSD-style License (Microsoft)</li>
+          <li><strong>Vazirmatn Font</strong> — SIL Open Font License 1.1 (Saber Rastikerdar)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="dialog-foot">
+      <a href="https://github.com/Its-Karo/Raja-Ticket-Tracker" target="_blank" rel="noopener noreferrer" class="btn">مشاهده در گیتهاب</a>
+      <button type="button" id="about-close-btn" class="btn btn-primary">بستن</button>
+    </div>
+  </dialog>
+
+  <!-- Confirmation Dialog for Clear All -->
+  <dialog id="confirm-clear-dialog" closedby="any" aria-labelledby="confirm-clear-title">
+    <div class="dialog-head">
+      <h1 id="confirm-clear-title">پاک کردن لیست یادآوری</h1>
+    </div>
+    <div class="dialog-body">
+      <p style="margin:0">آیا مطمئن هستید که می‌خواهید تمام قطارهای موجود در لیست یادآوری را حذف کنید؟</p>
+    </div>
+    <form class="dialog-foot" method="dialog">
+      <button value="cancel" class="btn" autofocus>انصراف</button>
+      <button value="confirm" class="btn btn-danger">حذف همه</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/lib/signalr.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

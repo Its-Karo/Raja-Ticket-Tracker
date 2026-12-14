@@ -1,0 +1,307 @@
+@page "/"
+@implements IDisposable
+@inject MobileSearchState SearchState
+@inject JalaliDateService Jalali
+@inject IRajaApiClient ApiClient
+@inject WatcherEngine Engine
+
+<div class="page-body">
+    <section class="card">
+        <div class="route-row">
+            <div class="field">
+                <label>مبدا</label>
+                <button type="button" class="picker-trigger" @onclick="() => OpenStationPicker(isOrigin: true)">
+                    <span>@SearchState.FromStation.Name</span>
+                    <span style="color:var(--text-muted); font-size:12px">تغییر</span>
+                </button>
+            </div>
+
+            <button type="button" class="btn swap-btn" aria-label="جابه‌جایی مبدا و مقصد" @onclick="SwapStations">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m17 2 4 4-4 4"/><path d="M3 6h18"/><path d="m7 22-4-4 4-4"/><path d="M21 18H3"/>
+                </svg>
+            </button>
+
+            <div class="field">
+                <label>مقصد</label>
+                <button type="button" class="picker-trigger" @onclick="() => OpenStationPicker(isOrigin: false)">
+                    <span>@SearchState.ToStation.Name</span>
+                    <span style="color:var(--text-muted); font-size:12px">تغییر</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="quick-chips">
+            @foreach (var qd in _quickDates)
+            {
+                <button type="button"
+                        class="chip @(qd.GoDate == SearchState.GoDate ? "active" : "")"
+                        @onclick="() => OnDatePicked(qd.GoDate)">
+                    @qd.Label
+                </button>
+            }
+            <button type="button" class="chip" @onclick="() => _dateSheetOpen = true">
+                تقویم (@JalaliDateService.ToDisplayDate(SearchState.GoDate))
+            </button>
+        </div>
+
+        <div class="controls-grid">
+            <div class="field">
+                <label>تعداد مسافر</label>
+                <div class="stepper">
+                    <button type="button" @onclick="() => SetPassengers(SearchState.Passengers - 1)" aria-label="کم کردن مسافر">−</button>
+                    <span>@SearchState.Passengers</span>
+                    <button type="button" @onclick="() => SetPassengers(SearchState.Passengers + 1)" aria-label="زیاد کردن مسافر">+</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>نوع بلیط</label>
+                <div class="segmented">
+                    <button type="button"
+                            class="@(SearchState.TicketType == TicketType.Family ? "active" : "")"
+                            @onclick="() => SearchState.TicketType = TicketType.Family">مسافری</button>
+                    <button type="button"
+                            class="@(SearchState.TicketType == TicketType.Car ? "active" : "")"
+                            @onclick="() => SearchState.TicketType = TicketType.Car">خودرو</button>
+                </div>
+            </div>
+        </div>
+
+        <button type="button"
+                class="btn btn-primary btn-full"
+                style="margin-top:12px"
+                disabled="@_loading"
+                @onclick="RunSearchAsync">
+            @(_loading ? "در حال دریافت لیست قطارها..." : "جستجوی قطارهای این روز")
+        </button>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(_toast))
+    {
+        <div class="alert-banner">@_toast</div>
+    }
+
+    @if (_loading)
+    {
+        <div class="empty-box">در حال استعلام از رجا...</div>
+    }
+    else if (SearchState.LastResult is not null)
+    {
+        var res = SearchState.LastResult;
+        if (res.Kind is not SearchResultKind.Ok and not SearchResultKind.Empty)
+        {
+            <div class="alert-banner">@(res.ErrorMessage ?? "خطا در ارتباط با رجا")</div>
+        }
+        else if (res.Trains.Count == 0)
+        {
+            <div class="empty-box">
+                <strong>قطاری در این روز یافت نشد</strong>
+                <div style="font-size:12px; margin-top:4px">احتمالاً در این تاریخ فروش باز نشده یا قطاری تعریف نشده است.</div>
+            </div>
+        }
+        else
+        {
+            var visibleTrains = _onlyAvailable
+                ? res.Trains.Where(t => t.Counting > 0).ToList()
+                : res.Trains;
+
+            <div class="section-title">
+                <span>قطارهای @JalaliDateService.ToDisplayDate(SearchState.GoDate) (@visibleTrains.Count)</span>
+                <div style="display:flex; gap:6px">
+                    <button type="button"
+                            class="btn btn-sm"
+                            style="@(_onlyAvailable ? "border-color:var(--accent-primary); color:var(--accent-primary)" : "")"
+                            @onclick="() => _onlyAvailable = !_onlyAvailable">
+                        فقط موجود
+                    </button>
+                    <button type="button" class="btn btn-sm" @onclick="OpenRajaInBrowser">سایت رجا</button>
+                </div>
+            </div>
+
+            <div class="train-list">
+                @foreach (var train in visibleTrains)
+                {
+                    var tracked = FindTracked(train.TrainKey);
+                    var isTracked = tracked is not null;
+                    var cls = "train-card" + (isTracked ? " tracked" : "") + (train.Counting > 0 ? " available" : "");
+
+                    <div class="@cls">
+                        <div>
+                            <div>
+                                <span class="train-time">
+                                    @(string.IsNullOrWhiteSpace(train.ArrivalTime) ? train.ExitTime : $"{train.ExitTime} → {train.ArrivalTime}")
+                                </span>
+                                <span class="train-num">قطار @train.TrainNumber</span>
+                            </div>
+                            <div class="train-meta">
+                                @string.Join(" • ", new[] { train.WagonName, train.WagonInfo, train.CompanyName }.Where(s => !string.IsNullOrWhiteSpace(s)))
+                                @if (!string.IsNullOrWhiteSpace(train.CostDisplay))
+                                {
+                                    <span> — @train.CostDisplay ریال</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="bell-col">
+                            <span class="seat-pill @(train.Counting > 0 ? "available" : "zero")">
+                                @(train.Counting > 0 ? $"{train.Counting} صندلی" : "تکمیل")
+                            </span>
+
+                            <button type="button"
+                                    class="bell-btn @(isTracked ? "active" : "")"
+                                    aria-label="@(isTracked ? "حذف از لیست یادآوری" : "افزودن به لیست یادآوری")"
+                                    @onclick="() => ToggleBellAsync(train, tracked)">
+                                <svg width="20" height="20" viewBox="0 0 24 24"
+                                     fill="@(isTracked ? "currentColor" : "none")"
+                                     stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="empty-box">
+            <strong>مبدا، مقصد و روز سفر را انتخاب کنید</strong>
+            <div style="font-size:12px; margin-top:4px">با انتخاب تاریخ، لیست قطارهای آن روز نمایش داده می‌شود و با زنگوله می‌توانید چند قطار را هم‌زمان رهگیری کنید.</div>
+        </div>
+    }
+</div>
+
+<StationPickerModal IsOpen="_stationPickerOpen"
+                    Title="@(_pickingOrigin ? "انتخاب ایستگاه مبدا" : "انتخاب ایستگاه مقصد")"
+                    OnClose="() => _stationPickerOpen = false"
+                    OnSelected="OnStationSelected" />
+
+<JalaliDateSheet IsOpen="_dateSheetOpen"
+                 SelectedGoDate="@SearchState.GoDate"
+                 OnClose="() => _dateSheetOpen = false"
+                 OnDateSelected="OnDatePicked" />
+
+@code {
+    private IReadOnlyList<JalaliQuickDate> _quickDates = [];
+    private IReadOnlyList<TrackedTrainItem> _tracked = [];
+    private bool _stationPickerOpen;
+    private bool _pickingOrigin;
+    private bool _dateSheetOpen;
+    private bool _loading;
+    private bool _onlyAvailable;
+    private string? _toast;
+
+    protected override void OnInitialized()
+    {
+        _quickDates = Jalali.GetQuickDates();
+        if (string.IsNullOrWhiteSpace(SearchState.GoDate) && _quickDates.Count > 0)
+            SearchState.GoDate = _quickDates[0].GoDate;
+
+        _tracked = Engine.GetTrackingSnapshot();
+        Engine.TrackingListChanged += OnTrackingChanged;
+    }
+
+    private void OnTrackingChanged(IReadOnlyList<TrackedTrainItem> items)
+    {
+        _tracked = items;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OpenStationPicker(bool isOrigin)
+    {
+        _pickingOrigin = isOrigin;
+        _stationPickerOpen = true;
+    }
+
+    private void OnStationSelected(Station st)
+    {
+        if (_pickingOrigin) SearchState.FromStation = st;
+        else SearchState.ToStation = st;
+    }
+
+    private void SwapStations()
+    {
+        (SearchState.FromStation, SearchState.ToStation) = (SearchState.ToStation, SearchState.FromStation);
+    }
+
+    private void SetPassengers(int val) => SearchState.Passengers = Math.Clamp(val, 1, 6);
+
+    private async Task OnDatePicked(string goDate)
+    {
+        SearchState.GoDate = goDate;
+        await RunSearchAsync();
+    }
+
+    private async Task RunSearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SearchState.GoDate))
+            return;
+
+        _toast = null;
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var query = new TrainSearchQuery(
+                SearchState.FromStation.Code,
+                SearchState.ToStation.Code,
+                SearchState.GoDate,
+                SearchState.Passengers,
+                SearchState.TicketType);
+            SearchState.LastResult = await ApiClient.SearchTrainsAsync(query);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private TrackedTrainItem? FindTracked(string trainKey)
+        => _tracked.FirstOrDefault(t =>
+            t.FromCode == SearchState.FromStation.Code &&
+            t.ToCode == SearchState.ToStation.Code &&
+            t.GoDate == SearchState.GoDate &&
+            t.Passengers == SearchState.Passengers &&
+            t.TicketType == SearchState.TicketType &&
+            t.TrainKey == trainKey);
+
+    private async Task ToggleBellAsync(TrainOption train, TrackedTrainItem? existing)
+    {
+        if (existing is not null)
+        {
+            await Engine.RemoveTrackedTrainAsync(existing.Id);
+            _toast = $"قطار {train.TrainNumber} از لیست یادآوری حذف شد.";
+            return;
+        }
+
+        var query = new TrainSearchQuery(
+            SearchState.FromStation.Code,
+            SearchState.ToStation.Code,
+            SearchState.GoDate,
+            SearchState.Passengers,
+            SearchState.TicketType);
+
+        await Engine.AddTrackedTrainAsync(
+            query,
+            SearchState.FromStation.Name,
+            SearchState.ToStation.Name,
+            train);
+        _toast = $"قطار {train.TrainNumber} به لیست یادآوری اضافه شد.";
+    }
+
+    private Task OpenRajaInBrowser()
+    {
+        var url = RajaUrlBuilder.BuildSearchUrl(
+            SearchState.FromStation.Code,
+            SearchState.ToStation.Code,
+            SearchState.GoDate,
+            SearchState.Passengers,
+            SearchState.TicketType);
+        return Launcher.Default.OpenAsync(url);
+    }
+
+    public void Dispose() => Engine.TrackingListChanged -= OnTrackingChanged;
+}

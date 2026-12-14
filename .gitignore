@@ -1,0 +1,52 @@
+## .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+publish/
+release/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+TestResults/
+coverage*.json
+coverage*.xml
+*.trx
+*.coverage
+
+## MAUI & Android Build Artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+[Aa]ppPackages/
+BundleArtifacts/
+.maui/
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Local App Data, Logs & Secrets
+*.log
+logs/
+settings.json
+tracking.json
+creds-cache.json
+.env
+.env.*
+
+## OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json

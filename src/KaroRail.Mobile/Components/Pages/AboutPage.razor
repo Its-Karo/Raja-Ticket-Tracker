@@ -1,0 +1,50 @@
+@page "/about"
+
+<div class="page-body">
+    <section class="card" style="display:flex; align-items:center; gap:12px">
+        <div class="brand-mark" style="width:48px; height:48px; border-radius:12px" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+                <path d="M18 14v36" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+                <path d="M45 15 24 32l21 17" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M13 54h38" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <div>
+            <div style="font-size:18px; font-weight:700">@KaroRailInfo.Name</div>
+            <div style="font-size:12.5px; color:var(--text-secondary)">
+                Karo @KaroRailInfo.Subtitle • نسخه <span class="tabular">@KaroRailInfo.Version</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card" style="padding:0; overflow:hidden">
+        <div class="check-row" style="padding:12px 14px">
+            <span style="color:var(--text-secondary)">توسعه‌دهنده</span>
+            <strong>@KaroRailInfo.Developer</strong>
+        </div>
+        <div class="check-row" style="padding:12px 14px">
+            <span style="color:var(--text-secondary)">لایسنس</span>
+            <strong style="color:var(--status-success)">@KaroRailInfo.LicenseName License</strong>
+        </div>
+        <div class="check-row" style="padding:12px 14px">
+            <span style="color:var(--text-secondary)">مخزن گیتهاب</span>
+            <button type="button" class="btn btn-sm" @onclick="OpenRepoAsync">باز کردن گیتهاب</button>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">مجوز انتشار و کتابخانه‌های متن‌باز</h2>
+        <p style="margin:0 0 8px; font-size:12.5px; color:var(--text-secondary)">
+            این پروژه تحت مجوز آزاد <strong>MIT</strong> توسط <strong>@KaroRailInfo.Developer</strong> منتشر شده است.
+        </p>
+        <ul style="margin:0; padding-inline-start:18px; font-size:12px; color:var(--text-secondary); display:flex; flex-direction:column; gap:4px">
+            <li><strong>.NET 10 &amp; .NET MAUI Blazor</strong> — MIT License (Microsoft)</li>
+            <li><strong>AndroidX Core</strong> — Apache License 2.0</li>
+            <li><strong>Vazirmatn Font</strong> — SIL Open Font License 1.1</li>
+        </ul>
+    </section>
+</div>
+
+@code {
+    private Task OpenRepoAsync() => Launcher.Default.OpenAsync(KaroRailInfo.GitHubRepoUrl);
+}

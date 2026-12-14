@@ -1,0 +1,99 @@
+@inject JalaliDateService Jalali
+
+@if (IsOpen)
+{
+    <div class="sheet-backdrop" @onclick="Close">
+        <div class="sheet-panel" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-label="انتخاب تاریخ شمسی">
+            <div class="sheet-head">
+                <button type="button" class="btn btn-sm" @onclick="PrevMonth">ماه قبل</button>
+                <strong>@_monthView?.MonthName @_monthView?.Year</strong>
+                <button type="button" class="btn btn-sm" @onclick="NextMonth">ماه بعد</button>
+            </div>
+
+            <div class="cal-grid" style="font-size:11.5px; color:var(--text-muted); font-weight:700">
+                <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+            </div>
+
+            @if (_monthView is not null)
+            {
+                <div class="cal-grid">
+                    @for (var i = 0; i < _monthView.LeadingEmptyDays; i++)
+                    {
+                        <span></span>
+                    }
+                    @foreach (var cell in _monthView.Cells)
+                    {
+                        var cls = "cal-day";
+                        if (cell.IsToday) cls += " today";
+                        if (cell.IsHoliday) cls += " friday";
+                        if (cell.GoDate == SelectedGoDate) cls += " selected";
+
+                        <button type="button"
+                                class="@cls"
+                                disabled="@cell.IsPast"
+                                @onclick="() => PickDay(cell.GoDate)">
+                            @cell.Day
+                        </button>
+                    }
+                </div>
+            }
+
+            <button type="button" class="btn btn-full" @onclick="Close">بستن</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public string SelectedGoDate { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<string> OnDateSelected { get; set; }
+
+    private int _year;
+    private int _month;
+    private JalaliMonthView? _monthView;
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            var norm = JalaliDateService.NormalizeGoDate(SelectedGoDate);
+            if (norm.Length == 8 && int.TryParse(norm[..4], out var y) && int.TryParse(norm[4..6], out var m))
+            {
+                _year = y;
+                _month = m;
+            }
+            else
+            {
+                (_year, _month) = Jalali.GetCurrentYearMonth();
+            }
+            LoadMonth();
+        }
+        _wasOpen = IsOpen;
+    }
+
+    private void LoadMonth() => _monthView = Jalali.GetMonthView(_year, _month);
+
+    private void PrevMonth()
+    {
+        _month--;
+        if (_month < 1) { _month = 12; _year--; }
+        LoadMonth();
+    }
+
+    private void NextMonth()
+    {
+        _month++;
+        if (_month > 12) { _month = 1; _year++; }
+        LoadMonth();
+    }
+
+    private async Task PickDay(string goDate)
+    {
+        await OnClose.InvokeAsync();
+        await OnDateSelected.InvokeAsync(goDate);
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+}

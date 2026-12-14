@@ -1,0 +1,77 @@
+@inject IStationRepository Stations
+
+@if (IsOpen)
+{
+    <div class="sheet-backdrop" @onclick="Close">
+        <div class="sheet-panel" @onclick:stopPropagation="true" role="dialog" aria-modal="true" aria-label="@Title">
+            <div class="sheet-head">
+                <strong>@Title</strong>
+                <button type="button" class="btn btn-sm" @onclick="Close">بستن</button>
+            </div>
+
+            <input class="input"
+                   type="search"
+                   placeholder="جستجو با فارسی، انگلیسی یا کد ایستگاه..."
+                   @bind="_query"
+                   @bind:event="oninput"
+                   @bind:after="Refresh"
+                   autofocus />
+
+            <div class="sheet-list">
+                @if (_results.Count == 0)
+                {
+                    <div class="empty-box">ایستگاهی با این نام پیدا نشد.</div>
+                }
+                else
+                {
+                    @foreach (var st in _results)
+                    {
+                        <button type="button" class="station-item" @onclick="() => Pick(st)">
+                            <div>
+                                <div style="font-weight:700">@st.Name</div>
+                                <div class="tabular" style="font-size:11.5px; color:var(--text-muted)">
+                                    @st.EnglishName (@st.Code)
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(st.Group))
+                            {
+                                <span class="status-tag Watching">پرتردد</span>
+                            }
+                        </button>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public string Title { get; set; } = "انتخاب ایستگاه";
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Station> OnSelected { get; set; }
+
+    private string _query = string.Empty;
+    private IReadOnlyList<Station> _results = [];
+    private bool _wasOpen;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _query = string.Empty;
+            Refresh();
+        }
+        _wasOpen = IsOpen;
+    }
+
+    private void Refresh() => _results = Stations.Search(_query, limit: 40);
+
+    private async Task Pick(Station st)
+    {
+        await OnSelected.InvokeAsync(st);
+        await OnClose.InvokeAsync();
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+}

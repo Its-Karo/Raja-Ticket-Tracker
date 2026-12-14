@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KaroRail.Core/KaroRail.Core.csproj" />
+    <Project Path="src/KaroRail.Desktop/KaroRail.Desktop.csproj" />
+    <Project Path="src/KaroRail.Mobile/KaroRail.Mobile.csproj" />
+    <Project Path="src/KaroRail.Web/KaroRail.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KaroRail.Core.Tests/KaroRail.Core.Tests.csproj" />
+  </Folder>
+</Solution>
